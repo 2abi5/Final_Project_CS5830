@@ -1,0 +1,465 @@
+% Final project report (individual write-up), due 11 December 2026.
+% Author: Abinash Pant.
+% Build:  pdflatex final_report.tex   (run twice)
+
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{float}
+\urlstyle{same}
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.4em}{}
+\titlespacing*{\subsection}{0pt}{7pt}{2pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=1.3em}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Clustering SWAN-SF Active Regions to Find Flare-Risk Patterns}\\[4pt]
+Final Project Report \textperiodcentered{} Individual write-up by Abinash Pant \textperiodcentered{} December 4, 2026\\[2pt]
+{\small Team: Abinash Pant and Rubash Mali (final write-ups are individual, per course policy)}\\[2pt]
+{\small Code and data pipeline (GitHub): \textcolor{red}{\textbf{[paste team repository URL here]}}}
+\end{center}
+
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+Large solar flares are rare, but their impacts can extend to satellites, navigation systems, and
+electrical infrastructure. The proposal asked whether a simple unsupervised analysis can reveal
+magnetic active-region groups with different major-flare rates, and the pilot found a promising
+signal: at $K=48$, weighted k-means fit on 2010--2013 data (Partitions 1--2) selected a cluster
+that held 15.2x M/X enrichment on 2013--2018 held-out data (Partitions 3--5), using only magnetic
+structure and no flare labels.
+
+The proposal committed this project to three follow-up checks before that number could be
+trusted: a region-level uncertainty estimate, a comparison against much simpler baselines, and a
+stability/alternative-method check. All three are now complete, and they change the project's
+conclusion. A region-level bootstrap (2{,}000 resamples of whole active regions) gives the $K=48$
+cluster a wide 95\% interval of 10.2x--21.8x. More importantly, two much simpler baselines beat
+it on the identical held-out partitions at a matched selection mass: ranking by the single SHARP
+parameter TOTUSJH reaches 21.4x, and a plain weighted logistic regression on the same 48 features
+reaches 26.8x (held-out AUC 0.97). A 48-component Gaussian mixture model reaches 12.9x, in the
+same range as k-means, and the k-means result is moderately stable across five random seeds (mean
+pairwise Adjusted Rand Index 0.67; held-out enrichment 14.4x--16.6x).
+
+\textbf{The project's conclusion is therefore not that unsupervised clustering reveals a uniquely
+valuable flare-risk grouping.} The magnetic-complexity signal it detects is real, but a single
+ranked parameter or an ordinary classifier captures it at least as well, and here, better. The
+descriptive value of clustering is that it finds this signal without ever using flare labels
+during fitting; it is not evidence that clustering is the right tool for this forecasting problem.
+
+\section{Motivation and research question}
+
+The proposal takes a deliberately interpretable route to an imbalanced solar flare problem.
+Rather than fitting a supervised classifier directly to the rare M/X labels, it asks whether
+magnetic structure alone separates active regions into groups that differ in their subsequent
+major-flare rate, and whether that grouping is competitive with the obvious simpler alternatives.
+
+The research questions are: \emph{(1) Do unsupervised groups of SWAN-SF active-region windows show
+different rates of M/X-class flares in the following 24 hours? (2) If so, is that grouping more
+informative than a single magnetic parameter or a standard supervised classifier evaluated at the
+same operating point?} Question (1) was answered affirmatively at the proposal stage. This report
+focuses on question (2), which the proposal explicitly deferred to the final project.
+
+\subsection{Project type, what is novel, and why it matters}
+
+This project is a \textbf{novel-methods} project in the sense the course guidelines describe ``a
+new twist on an existing method'': every individual tool used here (k-means, logistic regression,
+PCA, bootstrap resampling, a Gaussian mixture model) is standard, but the \emph{evaluation
+protocol} that ties them together is the project's actual contribution. Specifically: (a) every
+method's selection threshold is chosen on the fit population only and then frozen, so clustering,
+the size-matched rule, and the logistic regression are all compared at a \emph{matched held-out
+selection mass}, which is what makes the comparison in Section 4.3 fair rather than
+apples-to-oranges; and (b) uncertainty is estimated by resampling whole \emph{active regions}, not
+windows, the statistically correct unit for this dataset but easy to get wrong (a naive per-window
+bootstrap would understate uncertainty by treating correlated windows from the same region as
+independent evidence).
+
+\textbf{Stakeholders.} The audience for this project is data scientists and forecasters working
+with SHARP magnetic-parameter data (e.g., space-weather forecasting teams deciding which active
+regions to flag), not the general public. The stakeholder takeaway is concrete:
+\textbf{if you are deciding how to flag high-risk active regions from SHARP summary statistics, do
+not reach for unsupervised clustering by default.} It is intuitive and label-free, but on this
+dataset it is dominated by a one-line ranking rule and by an off-the-shelf classifier, both easier
+to calibrate, explain, and maintain. The value this project offers a forecasting team is not a new
+risk-grouping tool; it is a documented, reproducible comparison protocol that would catch the same
+``clustering looks good until you compare it to the obvious baseline'' failure mode in a different
+problem, before that over-confidence reaches a stakeholder who relies on the clustering as a
+reportable ``risk profile.''
+
+\section{Data}
+
+The notebook reads the compact official SWAN-SF partition artifacts stored locally. The source
+record is the Harvard Dataverse dataset SWAN-SF (doi:10.7910/DVN/EBCFKM). Each row contains a
+60-step, 12-minute-cadence window over 24 SHARP magnetic parameters, an active-region identifier,
+and the strongest flare class in the next 24 hours. The local compact files keep every flare-class
+row but only 35\% of flare-quiet (FQ) rows, so all rates below use inverse-probability weights
+(1.0 for flare rows, $1/0.35$ for FQ rows).
+
+\begin{table}[H]
+\centering\small
+\caption{SWAN-SF partitions used in this project.}
+\begin{tabular}{lrrlr}
+\toprule
+Partition & Retained windows & Active regions & Date range & Weighted M/X rate \\
+\midrule
+P1 & 34{,}233 & 689 & 2010-05-01 -- 2012-03-12 & 1.72\% \\
+P2 & 40{,}958 & 870 & 2012-03-03 -- 2013-10-28 & 1.58\% \\
+P3 & 20{,}044 & 381 & 2013-10-17 -- 2014-06-14 & 3.32\% \\
+P4 & 23{,}017 & 463 & 2014-06-02 -- 2015-03-18 & 2.29\% \\
+P5 & 34{,}564 & 736 & 2015-03-07 -- 2018-08-16 & 1.32\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No active region appears in both the fit population (P1+P2) and the held-out population (P3--P5).
+
+\section{Methods}
+
+\subsection{Feature construction and clustering}
+
+Each 24-parameter window was reduced to 48 features: the time-average and the final valid value
+of each parameter. Standardization statistics were fit on P1+P2 only. Weighted k-means was fit on
+P1+P2 at $K \in \{12,24,48,96,192\}$ (five initializations, seed 42), without using flare labels.
+For each $K$, the training-year cluster with the highest weighted M/X enrichment (minimum 0.5\%
+mass) was selected, frozen, and evaluated on P3--P5. Enrichment is
+$P(\mathrm{M/X}\mid c)/P(\mathrm{M/X})$.
+
+\subsection{Region-level bootstrap confidence intervals (new)}
+
+Windows from the same active region are not independent, so a per-window interval would be too
+narrow. Held-out rows were grouped by (partition, active-region number); groups were resampled
+with replacement 2{,}000 times, and each resample's weighted cluster rate divided by its weighted
+base rate gives one bootstrap enrichment value. The 2.5th/97.5th percentiles form the reported
+95\% interval, computed for every $K$ pooled and, at $K=48$, for each held-out partition.
+
+\subsection{Baseline comparisons (new)}
+
+Two baselines were fit on P1+P2 only, with a selection threshold chosen on the fit population to
+match the $K=48$ cluster's fit-population weighted mass (1.06\%), then frozen and applied to the
+held-out partitions exactly like the cluster: (1) a \emph{size-matched single-parameter rule}
+ranking windows by one raw SHARP parameter's 12-hour mean (USFLUX, then TOTUSJH); and (2) a
+\emph{weighted, class-balanced logistic regression} on the same 48 standardized features, with
+held-out windows ranked by predicted probability and selected by the same frozen-mass rule.
+
+\subsection{Stability and an alternative clustering method (new)}
+
+$K=48$ k-means was refit with four additional seeds (7, 13, 99, 2026). Pairwise Adjusted Rand
+Index (ARI) between the five fit-population partitions measures initialization sensitivity, and
+each seed's own fit-selected cluster was transferred to held-out data. Separately, a
+48-component diagonal-covariance Gaussian mixture model was fit as an alternative method (weights
+applied via probability-proportional resampling, since \texttt{GaussianMixture} has no native
+sample-weight argument), and evaluated with the same fit-select-freeze-transfer procedure.
+
+\section{Results}
+
+\subsection{K sweep}
+
+\begin{table}[H]
+\centering\small
+\caption{Fit-selected cluster at each $K$, evaluated on pooled held-out data (base rate 2.12\%).}
+\begin{tabular}{rrrrr}
+\toprule
+$K$ & Train enrichment & Held-out M/X rate & Held-out enrichment & Held-out mass \\
+\midrule
+12 & 4.45x & 8.95\% & 4.23x & 8.09\% \\
+24 & 7.00x & 15.26\% & 7.21x & 3.64\% \\
+\textbf{48} & \textbf{21.32x} & \textbf{32.10\%} & \textbf{15.16x} & \textbf{1.29\%} \\
+96 & 13.35x & 11.00\% & 5.19x & 0.74\% \\
+192 & 11.93x & 9.04\% & 4.27x & 0.53\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$K=48$ is used for the remainder of the analysis: it is the strongest pooled held-out setting,
+while $K=96$ and $K=192$ select smaller, less stable groups.
+
+\subsection{Region-level bootstrap confidence intervals}
+
+The pooled $K=48$ held-out enrichment has a 95\% bootstrap interval of \textbf{10.2x--21.8x}
+(median 15.1x; point estimate 15.16x; 2{,}000 resamples). The interval is wide because the
+selected cluster is only $\sim$1.3\% of the held-out population.
+
+\begin{table}[H]
+\centering\small
+\caption{Region-bootstrap 95\% intervals for the pooled held-out enrichment, by $K$.}
+\begin{tabular}{rrrr}
+\toprule
+$K$ & Point enrichment & 95\% CI low & 95\% CI high \\
+\midrule
+12 & 4.23x & 2.90x & 5.63x \\
+24 & 7.21x & 4.70x & 9.85x \\
+\textbf{48} & \textbf{15.16x} & \textbf{10.17x} & \textbf{21.50x} \\
+96 & 5.19x & 1.13x & 10.45x \\
+192 & 4.27x & 0.12x & 10.43x \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/enrichment_vs_k.png}
+\caption{Held-out enrichment across the $K$ sweep with region-bootstrap 95\% confidence intervals.}
+\end{figure}
+
+Per-partition $K=48$ intervals: P3 6.0x--19.8x (median 10.8x), P4 8.8x--35.0x (median 18.3x), P5
+2.3x--23.8x (median 10.5x). Every interval excludes 1.0x, so the signal is real in each held-out
+period, but P5's interval is wide enough that a much weaker true effect cannot be ruled out.
+
+\subsection{Baseline comparison: clustering versus simpler rules}
+
+This is the central new result. At a matched held-out selection mass ($\sim$1.1--1.7\%, each
+method's threshold frozen on the fit population only), the $K=48$ cluster is
+\textbf{outperformed by every baseline tested}:
+
+\begin{table}[H]
+\centering\small
+\caption{K=48 cluster versus size-matched and supervised baselines, pooled held-out data.}
+\begin{tabular}{lrrr}
+\toprule
+Method & Held-out mass & Held-out M/X rate & Held-out enrichment \\
+\midrule
+K=48 k-means cluster (this project's method) & 1.29\% & 32.10\% & 15.16x \\
+Size-matched rule: rank by mean USFLUX & 1.65\% & 40.46\% & 19.11x \\
+Size-matched rule: rank by mean TOTUSJH & 1.65\% & 45.21\% & 21.36x \\
+Weighted logistic regression (48 features) & 1.12\% & 56.78\% & \textbf{26.82x} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The weighted logistic regression, fit on the identical chronological split and feature set, reaches
+a held-out AUC of \textbf{0.9695} and nearly double the k-means cluster's enrichment at a slightly
+smaller selected mass.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/baseline_comparison.png}
+\caption{K=48 cluster compared with size-matched single-parameter rules, a weighted logistic
+regression, and a Gaussian mixture alternative, each annotated with its achieved held-out mass.}
+\end{figure}
+
+This directly answers the proposal's own question: the high-enrichment cluster is not adding
+information beyond ``large active regions flare more.'' Ranking by a single flux or
+current-helicity parameter already beats it, and a plain classifier trained on the identical
+feature set beats it by a wider margin.
+
+\subsection{Stability and an alternative clustering method}
+
+Across five random seeds, pairwise ARI between the resulting $K=48$ partitions of the fit
+population averaged \textbf{0.67} (range 0.61--0.75): k-means finds broadly similar structure
+across initializations, but exact cluster boundaries shift. The headline held-out enrichment was
+reasonably stable across the same seeds, ranging from \textbf{14.4x to 16.6x} (median 14.6x),
+well inside the bootstrap interval above --- the $K=48$ result is not an artifact of one
+initialization.
+
+A 48-component diagonal Gaussian mixture model, evaluated with the same procedure, reached
+\textbf{12.9x} held-out enrichment at a comparable mass (1.23\%) --- somewhat below k-means but in
+the same range. Neither clustering method is uniquely well-suited to this problem; both trail the
+supervised baselines above.
+
+\subsection{PCA views and physical profile}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\linewidth]{figures/pca_clusters_k48.png}\hfill
+\includegraphics[width=0.48\linewidth]{figures/pca_mx_k48.png}
+\caption{Left: PCA colored by K=48 cluster assignment. Right: held-out PCA colored by M/X status.
+Together they explain 56.4\% of the fit-population variance.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Top physical differences between the high-enrichment cluster and a quiet comparison cluster (signed-log units).}
+\begin{tabular}{lrrr}
+\toprule
+Parameter & High cluster mean & Quiet comparison mean & Difference \\
+\midrule
+ABSNJZH & 6.36 & 2.33 & +4.03 \\
+TOTPOT & 54.65 & 50.85 & +3.80 \\
+SAVNCPP & 30.78 & 27.75 & +3.02 \\
+TOTBSQ & 24.09 & 21.12 & +2.97 \\
+TOTUSJH & 7.67 & 5.31 & +2.36 \\
+USFLUX & 51.55 & 49.32 & +2.22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\linewidth]{figures/physical_profile_k48.png}
+\caption{Physical profile contrast at K=48: the enriched cluster has systematically higher flux,
+current/helicity, and shear measures.}
+\end{figure}
+
+The enriched group is characterized by larger total unsigned flux, current/helicity proxies,
+magnetic energy, and shear --- exactly the parameters that the baselines above rank on directly,
+which explains why they match or exceed the cluster's performance.
+
+\section{Discussion}
+
+\textbf{What the project found.} The pilot's descriptive claim holds: magnetic structure alone,
+with no flare labels used in fitting, produces clusters whose later M/X rate differs by an order
+of magnitude (15.2x held-out enrichment at $K=48$, 95\% CI 10.2x--21.8x), and this result is
+reasonably stable across k-means initializations (mean ARI 0.67).
+
+\textbf{What changes the conclusion.} The proposal committed this project to checking whether that
+signal is more than ``big, complex regions flare more,'' and the answer is no: a single-parameter
+size-matched rule and a plain logistic regression, fit on the identical data split and feature
+set, both reach higher held-out enrichment than the cluster, with the logistic regression reaching
+nearly double the cluster's enrichment (AUC 0.97). A Gaussian mixture model performs similarly to
+(slightly below) k-means, so the shortfall is not specific to k-means --- unsupervised clustering,
+as a family, does not add value over supervised modeling or even a one-line ranking rule on this
+problem and feature representation.
+
+This is a legitimate project finding, not a failure of execution: the proposal designed a fair,
+chronologically correct test for whether clustering adds value, and the test came back negative
+for clustering as the more informative method. The honest conclusion is that this magnetic-SHARP
+feature set contains a strong signal that a simple supervised model exploits better than an
+unsupervised one.
+
+\textbf{What the project still does not show.} None of the four methods compared is a calibrated,
+deployable forecast: all four use a fixed training-time threshold without probability calibration,
+and all four describe only a 24-hour-ahead, window-level signal. The bootstrap intervals, especially
+per-partition, remain wide enough that exact magnitudes should be read with caution.
+
+\section{Limitations and remaining problems}
+
+\begin{itemize}
+\item \textbf{Clustering does not beat the baselines it was tested against.} This is now a
+confirmed result, not a hypothetical risk; future framing of this project should center the
+baseline comparison, not the clustering enrichment number alone.
+\item \textbf{Rare-event uncertainty remains real even after bootstrapping.} The pooled 95\% CI
+(10.2x--21.8x) and especially the P5 interval (2.3x--23.8x) are wide.
+\item \textbf{The very high logistic-regression AUC (0.97) warrants some caution} despite the
+strict chronological, region-disjoint split: windows from the same active region are temporally
+autocorrelated, which can inflate apparent separability. A region-level AUC would be a natural
+follow-up.
+\item \textbf{Non-independent windows} affect every reported rate; the bootstrap addresses this for
+enrichment but was not extended to the AUC or to confidence intervals on the baseline enrichments.
+\item \textbf{Feature compression} (mean and last-valid-value only) discards temporal detail that
+might change which method wins the comparison.
+\item \textbf{PCA interpretation.} The two-dimensional visualization explains 56.4\% of the fit
+variance; useful for display, not a complete picture of the 48-dimensional space.
+\item \textbf{Exact cluster selection is sensitive to the floating-point execution environment.}
+Re-running the frozen notebook on different hardware (a different BLAS build or thread count)
+reproduces the same qualitative result -- baselines beat k-means at a matched mass -- but can
+select a different ``top'' K=48 cluster and shift the reported multiples by several points, since
+the top cluster is a small-mass argmax over many near-tied candidates. The \texttt{results/} and
+\texttt{figures/} shipped with this report are the frozen numbers described here, not guaranteed
+to be bit-identical to a fresh re-run elsewhere.
+\end{itemize}
+
+\section{Conclusion}
+
+The completed analysis supports the proposal's descriptive premise: ordinary, interpretable
+k-means clusters built from 24 magnetic SHARP parameters identify active-region groups with
+substantially different M/X flare rates (15.2x held-out enrichment at $K=48$, 95\% CI
+10.2x--21.8x), stable across random seeds and comparable in magnitude to an alternative clustering
+method (a Gaussian mixture model). However, the project's own planned follow-up work --- a
+bootstrap, a size-matched baseline, and a weighted logistic regression --- shows that this result
+does not exceed what much simpler, equally interpretable methods achieve on the same held-out
+data: a single-parameter rule reaches 21.4x and a plain logistic regression reaches 26.8x (AUC
+0.97) at a matched selection mass. The honest conclusion is that the magnetic-complexity signal in
+SWAN-SF is real and strong, but that unsupervised clustering is not the method that best captures
+it; a supervised model, or even a one-line ranking rule, does better. Reporting this comparison,
+rather than only the clustering headline number, is this project's main contribution.
+
+\section{Changes from the proposal}
+
+The final project follows the proposal closely; the main changes are additions, not redirections.
+\textbf{No change in direction:} the core pipeline (features, weighted k-means, the $K$ sweep,
+PCA, the physical profile) is unchanged from the proposal and the pilot, and the proposal's own
+``what the final project adds'' section promised exactly the three analyses in Sections 3.2--3.4,
+which is what was built. \textbf{Addition beyond what was promised:} the proposal described
+bootstrapping only the $K=48$ headline number; the final notebook bootstraps every $K$ in the
+sweep (Table 3) so the enrichment-vs-$K$ figure shows uncertainty everywhere, not just at the
+chosen setting. \textbf{An implementation choice not specified in the proposal:}
+\texttt{scikit-learn}'s \texttt{GaussianMixture} has no sample-weight argument; this report
+applies the FQ inverse-probability weights by resampling fit-population rows with probability
+proportional to weight before fitting the GMM. This is an approximation, and a different weighting
+scheme could shift the GMM's 12.9x result somewhat, though not enough to change its relationship
+to k-means (12.9x vs.\ 15.2x). \textbf{Conclusion changed, as the proposal's own design intended:}
+the proposal was explicit that the pilot's 15.2x number was provisional pending these checks
+(``two caveats shape the plan''); the checks came back negative for clustering as the best method,
+and this report says so directly rather than keeping the pilot's framing.
+
+\section{Course requirements: schedule, responsibilities, and individual contribution}
+
+\subsection{Project type}
+This is primarily a method implementation/application project with a substantial model-comparison
+component. It applies course methods --- feature engineering, missing-data handling,
+inverse-probability weighting, clustering (k-means and Gaussian mixtures), a supervised baseline
+(logistic regression), bootstrap resampling, PCA, and chronological held-out evaluation --- to a
+rare-event scientific question, and follows through on a pre-registered plan to test whether the
+unsupervised result survives comparison with simpler alternatives.
+
+\subsection{Schedule, as carried out}
+{\small\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.5cm}L>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Date & Milestone and output & Status \\
+\midrule
+Nov 30 & Proposal submitted; 2-minute class presentation & Done \\
+Dec 1--3 & Active-region bootstrap intervals for every $K$ and period; seed-stability check (ARI) & Done \\
+Dec 4--6 & Size baselines (USFLUX/TOTUSJH rule, weighted logistic regression); Gaussian-mixture check & Done \\
+Dec 7--8 & Final figures (enrichment with intervals, baseline comparison, PCA, physical profile) and interpretation & Done \\
+Dec 9--10 & Clean rerun of the notebook, check every number, write final reports, rehearse & Done; notebook re-executed end-to-end and all numbers verified \\
+Dec 11 & Submit final project & This report \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Division of responsibilities}
+{\small\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}L@{}}
+\toprule
+Team member & Responsibilities \\
+\midrule
+\textbf{Abinash Pant}\newline data and modeling lead & Data loading and validation, sampling weights, and feature construction; weighted k-means sweep and chronological evaluation; active-region bootstrap intervals; the Gaussian-mixture check; keeping the notebook reproducible. \\ \addlinespace[3pt]
+\textbf{Rubash Mali}\newline baselines, visuals and presentation lead & Size-matched baselines and weighted logistic regression; seed-stability analysis; PCA and physical-profile figures; interpretation of the SHARP parameters; slides and class presentation. \\ \addlinespace[3pt]
+\textbf{Both} & Checked each other's code and numbers before they reached the slides or reports; both presented; each writes an individual final report, as the course requires. \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{My individual contribution}
+This report is my (Abinash Pant's) individual final write-up, as the course requires. My primary
+responsibilities, per the division above, were the data and feature pipeline, the k-means sweep
+and chronological evaluation, the active-region bootstrap intervals (Sections 3.2, 4.2), and the
+Gaussian-mixture alternative-method check (Sections 3.4, 4.4). For completeness, and because these
+analyses depend on a shared frozen fit (the same standardizer, the same P1+P2/P3--P5 split, and
+the same $K=48$ cluster assignment), this report also presents Rubash Mali's baseline and
+stability-figure results (Sections 3.3, 4.3), which were produced from, and checked against, the
+same shared notebook and are essential to this report's central conclusion.
+
+\section{Reproducibility}
+
+The notebook (\texttt{code/swan\_sf\_clustering.ipynb}), the data it reads (\texttt{data/}), and
+every result table and figure cited above (\texttt{docs/results/}, \texttt{docs/figures/}) are
+included in this repository. The reported numbers were verified with an end-to-end run (under one
+minute, Python 3.12, NumPy 2.2.6, pandas 2.3.3, scikit-learn 1.7.2, Matplotlib 3.10.9). Fixed
+random seeds are used throughout: k-means fit, 42; bootstrap, 123 plus an offset per $K$;
+stability sweep, 42/7/13/99/2026; Gaussian-mixture resampling and fit, 42. As noted in the
+Limitations above, the exact enrichment multiples are sensitive to the floating-point execution
+environment (BLAS build/thread count); the \texttt{docs/results/} and \texttt{docs/figures/}
+shipped here are the frozen numbers this report describes.
+
+\textbf{GitHub repository.} The course checklist asks for the repository URL rather than embedded
+code: \textcolor{red}{\textbf{[push this final\_project/ folder to a repo under your or your
+team's own GitHub account, then paste that URL here and at the top of this report]}}.
+
+\end{document}

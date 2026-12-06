@@ -1,0 +1,81 @@
+{
+  "data_directory": "/home/dmlab/Abinash/Clustering_plans/data",
+  "partitions": [
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5"
+  ],
+  "fit_population": [
+    "p1",
+    "p2"
+  ],
+  "held_out_population": [
+    "p3",
+    "p4",
+    "p5"
+  ],
+  "feature_definition": "mean and last valid value for each of 24 SHARP parameters",
+  "feature_count": 48,
+  "k_values": [
+    12,
+    24,
+    48,
+    96,
+    192
+  ],
+  "random_state": 42,
+  "minimum_cluster_mass": 0.005,
+  "weighted_fit_mx_rate": 0.016408321318810544,
+  "weighted_holdout_mx_rate": 0.021170285042132697,
+  "k48_fit_selected_cluster": 35,
+  "k48_holdout_enrichment": 15.163747808065086,
+  "k48_holdout_top_mass": 0.012879794220739496,
+  "pca_explained_variance": [
+    0.4253629446029663,
+    0.1385955810546875
+  ],
+  "k48_bootstrap_ci_95": {
+    "low": 10.222783512263886,
+    "median": 15.127051168752548,
+    "high": 21.80648462222471,
+    "n_boot": 2000
+  },
+  "baseline_comparison": {
+    "size-matched mean_USFLUX rule": {
+      "holdout_mass": 0.016463523868433774,
+      "holdout_enrichment": 19.10970111325802
+    },
+    "size-matched mean_TOTUSJH rule": {
+      "holdout_mass": 0.016497324666808633,
+      "holdout_enrichment": 21.356981270699304
+    },
+    "weighted logistic regression (48 features)": {
+      "holdout_mass": 0.011240455499558901,
+      "holdout_enrichment": 26.82105370084073
+    },
+    "K=48 k-means cluster (this project's method)": {
+      "holdout_mass": 0.012879794220739496,
+      "holdout_enrichment": 15.163747808065086
+    }
+  },
+  "weighted_logistic_regression_auc": 0.9694709540234051,
+  "seed_stability": {
+    "seeds": [
+      42,
+      7,
+      13,
+      99,
+      2026
+    ],
+    "mean_pairwise_ari": 0.6714197902220889,
+    "held_out_enrichment_min": 14.381449106757445,
+    "held_out_enrichment_median": 14.62952058911211,
+    "held_out_enrichment_max": 16.576485806445394
+  },
+  "gmm48_alternative": {
+    "holdout_enrichment": 12.94887024835534,
+    "holdout_mass": 0.012256169490723372
+  }
+}
