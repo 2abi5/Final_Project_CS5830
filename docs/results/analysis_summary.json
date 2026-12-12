@@ -1,5 +1,5 @@
 {
-  "data_directory": "/home/dmlab/Abinash/Clustering_plans/data",
+  "data_directory": "D:\\cs5800\\Final_Project_CS5830\\data",
   "partitions": [
     "p1",
     "p2",
@@ -28,12 +28,12 @@
   "random_state": 42,
   "minimum_cluster_mass": 0.005,
   "weighted_fit_mx_rate": 0.016408321318810544,
-  "weighted_holdout_mx_rate": 0.021170285042132697,
+  "weighted_holdout_mx_rate": 0.021170285042132694,
   "k48_fit_selected_cluster": 35,
-  "k48_holdout_enrichment": 15.163747808065086,
-  "k48_holdout_top_mass": 0.012879794220739496,
+  "k48_holdout_enrichment": 15.163747808065088,
+  "k48_holdout_top_mass": 0.012879794220739494,
   "pca_explained_variance": [
-    0.4253629446029663,
+    0.4253629148006439,
     0.1385955810546875
   ],
   "k48_bootstrap_ci_95": {
@@ -44,23 +44,23 @@
   },
   "baseline_comparison": {
     "size-matched mean_USFLUX rule": {
-      "holdout_mass": 0.016463523868433774,
-      "holdout_enrichment": 19.10970111325802
+      "holdout_mass": 0.01646352386843377,
+      "holdout_enrichment": 19.109701113258023
     },
     "size-matched mean_TOTUSJH rule": {
-      "holdout_mass": 0.016497324666808633,
-      "holdout_enrichment": 21.356981270699304
+      "holdout_mass": 0.01649732466680863,
+      "holdout_enrichment": 21.356981270699308
     },
     "weighted logistic regression (48 features)": {
-      "holdout_mass": 0.011240455499558901,
-      "holdout_enrichment": 26.82105370084073
+      "holdout_mass": 0.011306367056389873,
+      "holdout_enrichment": 26.91182195091697
     },
     "K=48 k-means cluster (this project's method)": {
-      "holdout_mass": 0.012879794220739496,
-      "holdout_enrichment": 15.163747808065086
+      "holdout_mass": 0.012879794220739494,
+      "holdout_enrichment": 15.163747808065088
     }
   },
-  "weighted_logistic_regression_auc": 0.9694709540234051,
+  "weighted_logistic_regression_auc": 0.9695780000971048,
   "seed_stability": {
     "seeds": [
       42,
@@ -69,13 +69,151 @@
       99,
       2026
     ],
-    "mean_pairwise_ari": 0.6714197902220889,
-    "held_out_enrichment_min": 14.381449106757445,
-    "held_out_enrichment_median": 14.62952058911211,
-    "held_out_enrichment_max": 16.576485806445394
+    "mean_pairwise_ari": 0.6717931089398009,
+    "held_out_enrichment_min": 14.31473196954349,
+    "held_out_enrichment_median": 14.629520589112111,
+    "held_out_enrichment_max": 16.55537457913638
   },
   "gmm48_alternative": {
-    "holdout_enrichment": 12.94887024835534,
-    "holdout_mass": 0.012256169490723372
+    "holdout_enrichment": 12.955122720710898,
+    "holdout_mass": 0.01225025435100777
+  },
+  "emeans": {
+    "method": "weighted e-means (Bessa et al., 2026, arXiv:2611.09501) with per-row weights",
+    "synthetic_epochs_to_reach_lloyd25_train_loss": {
+      "isotropic": 2.0,
+      "mixture": 1.0,
+      "stretched": 3.0
+    },
+    "k48_by_method": {
+      "scikit-learn k-means": {
+        "train_loss_vs_best_sklearn": 1.0013682031,
+        "holdout_wmse": 9.1589706323,
+        "holdout_enrichment_min": 14.3147319695,
+        "holdout_enrichment_median": 14.6295205891,
+        "holdout_enrichment_max": 16.5553745791,
+        "seed42_holdout_enrichment": 15.1637478081,
+        "seed42_ci_low": 10.2227835123,
+        "seed42_ci_high": 21.8064846222,
+        "seed42 same-mass mean_USFLUX rule": 19.1097011133,
+        "seed42 same-mass mean_TOTUSJH rule": 21.3569812707,
+        "seed42 same-mass logistic regression": 26.9118219509
+      },
+      "e-means, 3 epochs": {
+        "train_loss_vs_best_sklearn": 1.0497355549,
+        "holdout_wmse": 9.1339330647,
+        "holdout_enrichment_min": 12.9903349751,
+        "holdout_enrichment_median": 15.5750882551,
+        "holdout_enrichment_max": 16.6320013035,
+        "seed42_holdout_enrichment": 16.216899722,
+        "seed42_ci_low": 8.7944696602,
+        "seed42_ci_high": 25.1171506049,
+        "seed42 same-mass mean_USFLUX rule": 22.2720352946,
+        "seed42 same-mass mean_TOTUSJH rule": 25.058435234,
+        "seed42 same-mass logistic regression": 31.1202011735
+      },
+      "e-means, 10 epochs": {
+        "train_loss_vs_best_sklearn": 1.0224782163,
+        "holdout_wmse": 9.1703210467,
+        "holdout_enrichment_min": 14.7059087865,
+        "holdout_enrichment_median": 15.5255011284,
+        "holdout_enrichment_max": 17.5007325012,
+        "seed42_holdout_enrichment": 14.7059087865,
+        "seed42_ci_low": 8.899501939,
+        "seed42_ci_high": 22.5021677034,
+        "seed42 same-mass mean_USFLUX rule": 21.338855978,
+        "seed42 same-mass mean_TOTUSJH rule": 24.2577494686,
+        "seed42 same-mass logistic regression": 29.2009986874
+      }
+    },
+    "k48_mean_ari": {
+      "scikit-learn k-means | scikit-learn k-means": 0.6717931089398009,
+      "scikit-learn k-means | e-means, 3 epochs": 0.6123940654013339,
+      "scikit-learn k-means | e-means, 10 epochs": 0.6013776167777103,
+      "e-means, 3 epochs | e-means, 3 epochs": 0.6008379419036798,
+      "e-means, 3 epochs | e-means, 10 epochs": 0.6101135429779878,
+      "e-means, 10 epochs | e-means, 10 epochs": 0.5826174822303314
+    },
+    "effective_sample_size": 63969.680559395725,
+    "stable_group": {
+      "runs": 200,
+      "threshold": 0.5,
+      "seconds": 62.180583400000614,
+      "fit_mass": 0.007656333735632233,
+      "holdout_mass": 0.008284575681677602,
+      "holdout_enrichment": 15.547800425643535,
+      "holdout_enrichment_ci_95": [
+        9.580105120383472,
+        23.76600775740409
+      ],
+      "same_mass_baselines": {
+        "mean_USFLUX rule": 21.366930704545485,
+        "mean_TOTUSJH rule": 24.257749468598004,
+        "logistic regression": 29.21534162604181
+      },
+      "jaccard_with_sklearn_stable_group": 0.754813863928113
+    },
+    "stability_reproducibility": [
+      {
+        "runs_per_group": 1,
+        "groups": 40,
+        "approx_seconds": 0.310902917,
+        "mean_jaccard": 0.6336593032,
+        "min_jaccard": 0.0,
+        "holdout_enrichment_min": 9.6949418791,
+        "holdout_enrichment_max": 18.2920544872,
+        "holdout_enrichment_sd": 1.6252946532
+      },
+      {
+        "runs_per_group": 5,
+        "groups": 40,
+        "approx_seconds": 1.554514585,
+        "mean_jaccard": 0.7760077119,
+        "min_jaccard": 0.5126262903,
+        "holdout_enrichment_min": 13.7392883274,
+        "holdout_enrichment_max": 17.3398743574,
+        "holdout_enrichment_sd": 0.885566708
+      },
+      {
+        "runs_per_group": 10,
+        "groups": 20,
+        "approx_seconds": 3.10902917,
+        "mean_jaccard": 0.8293916583,
+        "min_jaccard": 0.6560468078,
+        "holdout_enrichment_min": 14.4306831288,
+        "holdout_enrichment_max": 16.7415131028,
+        "holdout_enrichment_sd": 0.5740515874
+      },
+      {
+        "runs_per_group": 25,
+        "groups": 8,
+        "approx_seconds": 7.772572925,
+        "mean_jaccard": 0.8675151467,
+        "min_jaccard": 0.7694588304,
+        "holdout_enrichment_min": 14.2654234963,
+        "holdout_enrichment_max": 16.5307111497,
+        "holdout_enrichment_sd": 0.6633986379
+      },
+      {
+        "runs_per_group": 50,
+        "groups": 4,
+        "approx_seconds": 15.54514585,
+        "mean_jaccard": 0.897352159,
+        "min_jaccard": 0.8759873509,
+        "holdout_enrichment_min": 14.7064244915,
+        "holdout_enrichment_max": 15.9048795665,
+        "holdout_enrichment_sd": 0.4686147719
+      },
+      {
+        "runs_per_group": 100,
+        "groups": 2,
+        "approx_seconds": 31.0902917,
+        "mean_jaccard": 0.890389204,
+        "min_jaccard": 0.890389204,
+        "holdout_enrichment_min": 15.1141104425,
+        "holdout_enrichment_max": 15.8791874364,
+        "holdout_enrichment_sd": 0.3825384969
+      }
+    ]
   }
 }
