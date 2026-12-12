@@ -1,6 +1,6 @@
 # Clustering SWAN-SF Active Regions to Find Flare-Risk Patterns
 
-**CS 5830 final project · Abinash Pant and Rubash Mali**
+**CS 6830 final project · Abinash Pant and Rubash Mali**
 
 Code, data and results for our final project. The written reports are submitted
 separately through the course; this repository holds the analysis behind them.
